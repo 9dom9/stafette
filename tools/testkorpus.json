@@ -1,0 +1,32 @@
+[
+  {
+    "id": "beispiel-1",
+    "saetze": [
+      {"text": "Gespräch mit Frau Mustermann am Vormittag in ihrem Zimmer.", "feld": "x"},
+      {"text": "Sie sagt: Ich möchte so lange wie möglich selbst zurechtkommen und nicht dauernd klingeln müssen.", "feld": "b"},
+      {"text": "Zeitlich ist sie nicht immer sicher orientiert, den Wochentag verwechselt sie gelegentlich.", "feld": "tf1"},
+      {"text": "Sie trägt rechts ein Hörgerät und braucht Hilfe beim Einsetzen.", "feld": "tf1"},
+      {"text": "Im Zimmer geht sie mit dem Rollator, auf dem Flur braucht sie Begleitung.", "feld": "tf2"},
+      {"text": "Vor zwei Wochen ist sie nachts auf dem Weg zur Toilette gestürzt.", "feld": "tf2"},
+      {"text": "Den Blutzucker misst sie nicht mehr selbst, die Tabletten werden gerichtet.", "feld": "tf3"},
+      {"text": "Über Schmerzen im rechten Knie klagt sie vor allem morgens.", "feld": "tf3"},
+      {"text": "Beim Waschen am Waschbecken braucht sie Unterstützung für Rücken und Beine.", "feld": "tf4"},
+      {"text": "Sie isst selbstständig, trinkt aber wenig, wenn man sie nicht erinnert.", "feld": "tf4"},
+      {"text": "Die Tochter kommt jeden Sonntag zu Besuch.", "feld": "tf5"},
+      {"text": "Am Singkreis nimmt sie gern teil.", "feld": "tf5"},
+      {"text": "Ihr eigener Sessel und die Fotos der Enkel sind ihr im Zimmer wichtig.", "feld": "tf6"}
+    ]
+  },
+  {
+    "id": "beispiel-2",
+    "saetze": [
+      {"text": "Herr Beispiel sagt, er habe Angst, nachts wieder zu stürzen.", "feld": "tf2"},
+      {"text": "Er möchte vor allem seine Ruhe und abends lange fernsehen.", "feld": "b"},
+      {"text": "Das Schmerzpflaster wird alle drei Tage gewechselt.", "feld": "tf3"},
+      {"text": "Zur Toilette geht er selbstständig, nachts nutzt er die Urinflasche.", "feld": "tf4"},
+      {"text": "Mit dem Tischnachbarn spielt er nachmittags Skat.", "feld": "tf5"},
+      {"text": "Die Zimmertür möchte er nachts geschlossen haben.", "feld": "tf6"},
+      {"text": "Er erkennt die Pflegekräfte und findet den Weg zum Speisesaal allein.", "feld": "tf1"}
+    ]
+  }
+]

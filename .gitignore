@@ -1,0 +1,9 @@
+.venv/
+data/
+__pycache__/
+*.pyc
+.pytest_cache/
+frontend/node_modules/
+review-bundle.txt
+.DS_Store
+Thumbs.db

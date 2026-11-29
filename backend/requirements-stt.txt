@@ -1,0 +1,2 @@
+# Optional: lokale Spracherkennung. Lädt beim ersten Einsatz einmalig ein Modell (ca. 500 MB).
+faster-whisper>=1.1
