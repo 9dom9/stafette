@@ -2,6 +2,10 @@
 
 Jede Fassung wurde vor der Veröffentlichung von einem zweiten KI-Assistenten durchgesehen (Sicherheit, Rechtslage, Pflegefachlichkeit). Was davon zutraf, steht hier.
 
+## 0.3.1
+
+- Der Browser öffnet sich erst, wenn der Server bereit ist. Vorher kam unter Windows beim ersten Start oft „localhost hat die Verbindung abgelehnt“.
+
 ## 0.3.0 – Dezember 2026
 
 - **Live:** Übersicht, Listen und offene Vorgänge aktualisieren sich von selbst, wenn die andere Seite etwas tut. Der Server schickt nur Art und ID des Vorgangs, keine Namen und keine Texte. Abmelden, ein neues Kennwort oder ein gesperrtes Konto beenden die Verbindung sofort, eine abgelaufene Sitzung nach spätestens einer halben Minute.
