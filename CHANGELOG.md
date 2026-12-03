@@ -2,6 +2,13 @@
 
 Jede Fassung wurde vor der Veröffentlichung von einem zweiten KI-Assistenten durchgesehen (Sicherheit, Rechtslage, Pflegefachlichkeit). Was davon zutraf, steht hier.
 
+## 0.3.0 – Dezember 2026
+
+- **Live:** Übersicht, Listen und offene Vorgänge aktualisieren sich von selbst, wenn die andere Seite etwas tut. Der Server schickt nur Art und ID des Vorgangs, keine Namen und keine Texte. Abmelden, ein neues Kennwort oder ein gesperrtes Konto beenden die Verbindung sofort, eine abgelaufene Sitzung nach spätestens einer halben Minute.
+- **Anhänge an Rückfragen:** PDF, PNG oder JPG bis 10 MB, höchstens drei pro Nachricht. Geprüft wird auch der Dateianfang, nicht nur die Endung. Öffnen dürfen nur Absender und Empfänger; nach einem Widerruf sind die Dateien für Praxis und Apotheke gesperrt. Jedes Öffnen steht im Protokoll, ohne Dateinamen.
+- **Als App auf Handy und Tablet:** Manifest und Symbole, damit sich Stafette auf den Startbildschirm legen lässt.
+- Bewusst nicht übernommen aus einem Vorschlag von Gemini: freie Chats zwischen Praxis und Apotheke an der Einrichtung vorbei, und eine App-Hülle für iOS und Android.
+
 ## 0.2.0 – November 2026
 
 - Neuer Name: **Stafette** (vorher Arbeitstitel „PflegeNetz“, den es schon mehrfach gibt). Umgebungsvariablen heißen jetzt `STAFETTE_…`.

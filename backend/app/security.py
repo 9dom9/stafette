@@ -159,6 +159,17 @@ def auth(request: Request) -> Ctx:
     return Ctx(dict(user), dict(org))
 
 
+def session_alive(th: str, user_id: str) -> bool:
+    """Für offene Live-Ströme: Gibt es die Sitzung noch? Verlängert sie nicht."""
+    with ro() as c:
+        row = c.execute(
+            "SELECT 1 FROM sessions s JOIN users u ON u.id = s.user_id "
+            "WHERE s.token_hash = ? AND s.user_id = ? AND s.expires_at >= ? AND u.active = 1",
+            (th, user_id, now()),
+        ).fetchone()
+    return row is not None
+
+
 # ------------------------------------------------------- Rollenprüfungen
 
 def need_type(ctx: Ctx, *types: str) -> None:

@@ -6,6 +6,8 @@ ein Prozess, ein Port, kein zweiter Server nötig.
 """
 from __future__ import annotations
 
+import asyncio
+import mimetypes
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -13,19 +15,23 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 
-from . import VERSION
+from . import VERSION, realtime
 from .config import settings
 from .db import init_db
-from .routers import appointments, core, dashboard, residents, rx, sis
+from .routers import appointments, core, dashboard, files, residents, rx, sis
 from .seed import seed_if_empty
+
+mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    realtime.set_loop(asyncio.get_running_loop())
     init_db()
     if settings.demo:
         seed_if_empty()
     yield
+    realtime.set_loop(None)
 
 
 app = FastAPI(
@@ -74,7 +80,7 @@ def health():
     return {"ok": True, "version": VERSION}
 
 
-for module in (core, dashboard, residents, sis, rx, appointments):
+for module in (core, dashboard, residents, sis, rx, appointments, files):
     app.include_router(module.router)
 
 

@@ -43,6 +43,9 @@ class Settings:
         self.whisper_compute = os.getenv("STAFETTE_WHISPER_COMPUTE", "int8")
         self.max_audio_mb = int(os.getenv("STAFETTE_MAX_AUDIO_MB", "25"))
 
+        # Anhänge an Rückfragen (PDF, PNG, JPG).
+        self.max_attachment_mb = int(os.getenv("STAFETTE_MAX_ATTACHMENT_MB", "10"))
+
         # Browser-Diktat schickt Audio an den Browser-Hersteller. Standard: aus.
         self.allow_browser_stt = _flag("STAFETTE_ALLOW_BROWSER_STT", "0")
 

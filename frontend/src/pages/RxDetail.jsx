@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../api.js';
-import { RX_STATUS, age, fmtDate, fmtStamp, fmtStampShort, fullName, packLabel, todayIso } from '../lib.js';
+import { useLive } from '../live.js';
+import { RX_STATUS, age, changedBy, fmtDate, fmtStamp, fmtStampShort, fullName, packLabel, todayIso } from '../lib.js';
 import { RouteStrip, Thread, Timeline } from '../components/shared.jsx';
-import { Button, Field, Loadable, Notice, Page, Panel, Segmented, Tag, useAct, useAsk, useLoad, useSession } from '../ui.jsx';
+import { Button, Field, Loadable, Notice, Page, Panel, Segmented, Tag, useAct, useAsk, useLoad, useSession, useToast } from '../ui.jsx';
 
 function stops(rx) {
   const s = rx.status;
@@ -50,8 +51,15 @@ const PHARMACY_STATE = { open: ['neutral', 'offen'], available: ['ok', 'lieferba
 
 export default function RxDetail({ id }) {
   const session = useSession();
+  const toast = useToast();
   const type = session.org.type;
   const state = useLoad(() => api.get(`/rx/${id}`), [id]);
+  useLive((d) => d.entity === 'rx' && d.id === id && d.by !== session.user.id, (batch) => {
+    state.reload(true);
+    // Automatische Folgeschritte (z. B. Direktweg nach der eigenen Entscheidung) melden wir nicht extra.
+    const people = batch.filter((d) => d.party !== 'system');
+    if (people.length) toast.info(`${changedBy(people[people.length - 1].party, session.org.type)} hat diesen Vorgang gerade geändert.`);
+  });
   return (
     <Loadable state={state}>
       {(rx) => <Detail rx={rx} type={type} onChange={state.setData} />}
@@ -172,9 +180,9 @@ function Detail({ rx, type, onChange }) {
           {type === 'pharmacy' && ['at_pharmacy', 'in_progress', 'ready'].includes(rx.status) ? <PharmacyPanel rx={rx} act={act} busy={busy} can={can} /> : null}
 
           <Panel title="Rückfragen">
-            <Thread messages={rx.messages} canSend={can('message')}
+            <Thread messages={rx.messages} canSend={can('message')} entity="rx" entityId={rx.id}
               recipients={rx.participants.map((p) => ({ id: p.id, name: p.name }))}
-              onSend={(to, text, needsReply) => act('message', () => api.post(`/rx/${rx.id}/messages`, { to_org: to, text, needs_reply: needsReply }), 'Nachricht gesendet')} />
+              onSend={(to, text, needsReply, files) => act('message', () => api.post(`/rx/${rx.id}/messages`, { to_org: to, text, needs_reply: needsReply, attachment_ids: files }), 'Nachricht gesendet')} />
           </Panel>
         </div>
 

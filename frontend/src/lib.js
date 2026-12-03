@@ -3,6 +3,17 @@
 export const ORG_LABEL = { facility: 'Pflegeeinrichtung', practice: 'Arztpraxis', pharmacy: 'Apotheke' };
 export const PARTY_SHORT = { facility: 'Pflege', practice: 'Praxis', pharmacy: 'Apotheke' };
 
+// Für Live-Hinweise: wer hat gerade etwas geändert?
+export function changedBy(party, ownType) {
+  if (party === ownType) return 'Jemand aus Ihrem Team';
+  return { facility: 'Die Einrichtung', practice: 'Die Praxis', pharmacy: 'Die Apotheke', system: 'Stafette' }[party] || 'Jemand';
+}
+
+export function fmtSize(bytes) {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
+}
+
 export const ROLE_LABEL = {
   leitung: 'Leitung',
   pfk: 'Pflegefachkraft',

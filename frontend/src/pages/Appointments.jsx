@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { api } from '../api.js';
+import { useLive } from '../live.js';
 import { APPT_KIND, APPT_STATUS, KINDS_BY_PARTNER, PARTY_SHORT, TRANSPORT, URGENCY, fmtClock, fmtDay, fullName } from '../lib.js';
 import { Button, Empty, Field, Link, Loadable, Modal, Notice, Page, Panel, Reiter, Segmented, Tag, go, useAct, useLoad, useSession } from '../ui.jsx';
 
@@ -15,6 +16,7 @@ export default function Appointments() {
   const [scope, setScope] = useState('active');
   const [creating, setCreating] = useState(false);
   const state = useLoad(() => api.get(`/appointments?scope=${scope}`), [scope]);
+  useLive((d) => d.entity === 'appt', () => state.reload(true));
 
   const row = (a) => {
     const turn = a.consent_revoked ? null : apptTurn(a, session);

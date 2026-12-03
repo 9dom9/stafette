@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { api } from '../api.js';
+import { useLive } from '../live.js';
 import { PARTY_SHORT, RX_LIST_TITLE, RX_STATUS, fmtStampShort, fullName, rxTurn } from '../lib.js';
 import { Button, Empty, Link, Loadable, Page, Panel, Reiter, Segmented, Tag, useLoad, useSession } from '../ui.jsx';
 import RxNew from './RxNew.jsx';
@@ -16,6 +17,7 @@ export default function RxList() {
   const [scope, setScope] = useState('open');
   const [creating, setCreating] = useState(false);
   const state = useLoad(() => api.get(`/rx?scope=${scope}`), [scope]);
+  useLive((d) => d.entity === 'rx', () => state.reload(true));
 
   return (
     <Page title={RX_LIST_TITLE[type]} sub={SUB[type]}

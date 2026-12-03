@@ -379,6 +379,18 @@ li.row { padding-left: 16px; padding-top: 10px; padding-bottom: 10px; }
 .thread__compose { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--rule); }
 .thread__compose .field { margin: 0; }
 .thread__actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.thread__buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.attachments { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.attachment { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 5px 10px; border: 1px solid var(--rule-strong);
+  border-radius: var(--radius); background: var(--surface); color: var(--ink); font: inherit; font-size: 0.9rem; cursor: pointer; }
+.attachment:hover { border-color: var(--ink-2); }
+.attachment:focus-visible { outline: 3px solid var(--focus, currentColor); outline-offset: 2px; }
+.attachment__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.attachment__size { color: var(--ink-3); font-size: 0.82rem; white-space: nowrap; }
+.pending-files { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pending-files li { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px dashed var(--rule-strong); border-radius: var(--radius); min-width: 0; }
+.pending-files li .attachment__name { flex: 1; }
+.pending-files button { background: none; border: 0; color: var(--ink-2); cursor: pointer; padding: 2px; }
 
 .checks { display: grid; gap: 6px; margin-bottom: 14px; }
 .checks__item { padding-left: 28px; position: relative; }
@@ -602,6 +614,7 @@ li.row { padding-left: 16px; padding-top: 10px; padding-bottom: 10px; }
   :root, :root[data-theme='dark'] { --paper: #fff; --surface: #fff; --surface-2: #fff; --ink: #000; --ink-2: #222; --ink-3: #444; --rule: #999; --rule-strong: #555; }
   body { background: #fff; font-size: 11pt; }
   .rail, .demo-bar, .no-print, .page__actions, .page__back, .tabs, .toasts, .btn, .thread__compose, .toolbar { display: none !important; }
+  .attachment { border: 0; padding: 0; }
   .shell { display: block; }
   .page { padding: 0; max-width: none; }
   .cols, .sis { display: block; }

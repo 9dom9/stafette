@@ -48,6 +48,35 @@ async function request(method, path, body, isForm = false) {
   return data;
 }
 
+// Datei holen und speichern. Fehler (z. B. widerrufene Einwilligung) kommen als lesbare Meldung.
+async function download(path, filename) {
+  let response;
+  try {
+    response = await fetch('/api' + path, { credentials: 'same-origin' });
+  } catch {
+    throw new ApiError(0, 'Der Server antwortet nicht. Läuft Stafette noch?');
+  }
+  if (!response.ok) {
+    let message = `Unerwarteter Fehler (${response.status}).`;
+    try {
+      const data = await response.json();
+      if (data && typeof data.detail === 'string') message = data.detail;
+    } catch {
+      /* keine JSON-Antwort */
+    }
+    if (response.status === 401) onUnauthorized();
+    throw new ApiError(response.status, message);
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename || 'Anhang';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
 export const api = {
   get: (path) => request('GET', path),
   post: (path, body = {}) => request('POST', path, body),
@@ -55,4 +84,5 @@ export const api = {
   put: (path, body = {}) => request('PUT', path, body),
   del: (path) => request('DELETE', path),
   upload: (path, formData) => request('POST', path, formData, true),
+  download,
 };

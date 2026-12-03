@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { api } from '../api.js';
-import { APPT_KIND, APPT_STATUS, TRANSPORT, URGENCY, age, fmtClock, fmtDate, fmtDay, fmtStamp, fmtStampShort, fullName } from '../lib.js';
+import { useLive } from '../live.js';
+import { APPT_KIND, APPT_STATUS, TRANSPORT, URGENCY, age, changedBy, fmtClock, fmtDate, fmtDay, fmtStamp, fmtStampShort, fullName } from '../lib.js';
 import { RouteStrip, Thread, Timeline } from '../components/shared.jsx';
-import { Button, Field, Loadable, Notice, Page, Panel, useAct, useAsk, useLoad, useSession } from '../ui.jsx';
+import { Button, Field, Loadable, Notice, Page, Panel, useAct, useAsk, useLoad, useSession, useToast } from '../ui.jsx';
 
 function stops(a) {
   const closed = ['declined', 'cancelled'].includes(a.status);
@@ -30,7 +31,15 @@ function stops(a) {
 }
 
 export default function ApptDetail({ id }) {
+  const session = useSession();
+  const toast = useToast();
   const state = useLoad(() => api.get(`/appointments/${id}`), [id]);
+  useLive((d) => d.entity === 'appt' && d.id === id && d.by !== session.user.id, (batch) => {
+    state.reload(true);
+    // Automatische Folgeschritte (z. B. Direktweg nach der eigenen Entscheidung) melden wir nicht extra.
+    const people = batch.filter((d) => d.party !== 'system');
+    if (people.length) toast.info(`${changedBy(people[people.length - 1].party, session.org.type)} hat diesen Vorgang gerade geändert.`);
+  });
   return <Loadable state={state}>{(a) => <Detail a={a} onChange={state.setData} />}</Loadable>;
 }
 
@@ -145,7 +154,8 @@ function Detail({ a, onChange }) {
 
           <Panel title="Rückfragen">
             <Thread messages={a.messages} canSend={can('message')} recipients={[{ id: other.id, name: other.name }]}
-              onSend={(_, text, needsReply) => act('message', () => api.post(`/appointments/${a.id}/messages`, { text, needs_reply: needsReply }), 'Nachricht gesendet')} />
+              entity="appt" entityId={a.id}
+              onSend={(_, text, needsReply, files) => act('message', () => api.post(`/appointments/${a.id}/messages`, { text, needs_reply: needsReply, attachment_ids: files }), 'Nachricht gesendet')} />
           </Panel>
         </div>
 

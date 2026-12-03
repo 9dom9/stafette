@@ -8,7 +8,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from .. import VERSION, audit
+from .. import VERSION, audit, realtime
 from ..access import ORG_PUBLIC
 from ..config import settings
 from ..db import iso, many, new_id, now, ro, tx, utcnow
@@ -101,6 +101,7 @@ def logout(request: Request, response: Response):
     if token:
         with tx() as c:
             c.execute("DELETE FROM sessions WHERE token_hash = ?", (token_hash(token),))
+        realtime.close_session(token_hash(token))
     response.delete_cookie(COOKIE, path="/")
     return {"ok": True}
 
@@ -134,6 +135,7 @@ def change_password(body: PasswordIn, request: Request, ctx: Ctx = Depends(auth)
         current = token_hash(request.cookies.get(COOKIE, ""))
         c.execute("DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?", (ctx.user_id, current))
         audit.log(c, ctx, "auth.password", "user", ctx.user_id)
+    realtime.close_user(ctx.user_id, keep_token_hash=current)
     return {"ok": True}
 
 
@@ -332,10 +334,14 @@ def update_user(user_id: str, body: UserPatch, ctx: Ctx = Depends(auth)):
             params += [salt, digest]
         if sets:
             c.execute(f"UPDATE users SET {', '.join(sets)} WHERE id = ?", (*params, user_id))
-        if data.get("password") or data.get("active") is False:
+        ended = bool(data.get("password") or data.get("active") is False)
+        if ended:
             c.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
         audit.log(c, ctx, "user.update", "user", user_id, target["display_name"])
-        return dict(c.execute(f"SELECT {_USER_COLS} FROM users WHERE id = ?", (user_id,)).fetchone())
+        out = dict(c.execute(f"SELECT {_USER_COLS} FROM users WHERE id = ?", (user_id,)).fetchone())
+    if ended:
+        realtime.close_user(user_id)
+    return out
 
 
 # ----------------------------------------------------------------- Partner

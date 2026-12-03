@@ -31,6 +31,9 @@ export function Link({ to, children, ...rest }) {
 // -------------------------------------------------------------------- Icons
 
 const ICONS = {
+  clip: <path d="M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8" />,
+  file: <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zM14 3v5h5M9 13h6M9 17h6" />,
+  bell: <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0" />,
   home: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
   users: (
     <>
@@ -291,14 +294,16 @@ export function ToastProvider({ children }) {
     setItems((list) => [...list.slice(-3), { id, tone, text }]);
     window.setTimeout(() => setItems((list) => list.filter((t) => t.id !== id)), tone === 'err' ? 8000 : 4000);
   }, []);
-  const value = useMemo(() => ({ ok: (text) => push('ok', text), err: (text) => push('err', text) }), [push]);
+  const value = useMemo(() => ({
+    ok: (text) => push('ok', text), err: (text) => push('err', text), info: (text) => push('info', text),
+  }), [push]);
   return (
     <ToastContext.Provider value={value}>
       {children}
       <div className="toasts" aria-live="polite">
         {items.map((t) => (
           <div key={t.id} className={`toast toast--${t.tone}`} role={t.tone === 'err' ? 'alert' : 'status'}>
-            <Icon name={t.tone === 'err' ? 'alert' : 'check'} />
+            <Icon name={t.tone === 'err' ? 'alert' : t.tone === 'info' ? 'bell' : 'check'} />
             <span>{t.text}</span>
             <button type="button" aria-label="Meldung schließen" onClick={() => setItems((l) => l.filter((x) => x.id !== t.id))}>
               <Icon name="x" size={15} />

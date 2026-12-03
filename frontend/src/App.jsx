@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { api, setUnauthorizedHandler } from './api.js';
+import { startLive, stopLive } from './live.js';
 import { ORG_LABEL, ROLE_LABEL, RX_LIST_TITLE } from './lib.js';
 import { AskProvider, Button, Field, Icon, Link, Modal, SessionContext, Spinner, ToastProvider, useAct, useRoute } from './ui.jsx';
 import Login from './pages/Login.jsx';
@@ -79,6 +80,11 @@ function Shell({ onLogout, onToggleTheme }) {
   const [passwordOpen, setPasswordOpen] = useState(false);
   const type = session.org.type;
 
+  useEffect(() => {
+    startLive();
+    return stopLive;
+  }, []);
+
   const nav = [
     { to: '/', icon: 'home', label: 'Übersicht', active: parts.length === 0 },
     { to: '/bewohner', icon: 'users', label: 'Bewohner*innen', active: parts[0] === 'bewohner' },
@@ -122,6 +128,7 @@ function Shell({ onLogout, onToggleTheme }) {
   }
 
   const logout = async () => {
+    stopLive(); // erst den Live-Strom schließen, dann abmelden
     try {
       await api.post('/auth/logout');
     } finally {

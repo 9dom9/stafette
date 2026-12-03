@@ -13,6 +13,7 @@ import sqlite3
 from contextlib import contextmanager
 from typing import Any, Iterator
 
+from . import realtime
 from .config import settings
 
 SCHEMA = """
@@ -249,6 +250,23 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 CREATE INDEX IF NOT EXISTS idx_messages_entity ON messages(entity, entity_id);
 
+-- Anhänge an Rückfragen (PDF, PNG, JPG). Die Datei liegt unter data/anhaenge/<storage_name>.
+-- Bis die Nachricht abgeschickt ist, ist message_id leer; solche Reste werden aufgeräumt.
+CREATE TABLE IF NOT EXISTS attachments (
+  id TEXT PRIMARY KEY,
+  entity TEXT NOT NULL,
+  entity_id TEXT NOT NULL,
+  message_id TEXT REFERENCES messages(id),
+  org_id TEXT NOT NULL REFERENCES orgs(id),
+  uploaded_by TEXT NOT NULL REFERENCES users(id),
+  filename TEXT NOT NULL,
+  mime_type TEXT NOT NULL,
+  size_bytes INTEGER NOT NULL,
+  storage_name TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_attachments_message ON attachments(message_id);
+
 CREATE TABLE IF NOT EXISTS voice_notes (
   id TEXT PRIMARY KEY,
   resident_id TEXT NOT NULL REFERENCES residents(id),
@@ -324,10 +342,13 @@ def connect() -> sqlite3.Connection:
 def tx() -> Iterator[sqlite3.Connection]:
     """Schreibende Transaktion. Bei jeder Ausnahme wird zurückgerollt."""
     conn = connect()
+    live = realtime.begin()  # Live-Hinweise erst nach dem COMMIT verschicken
+    committed = False
     try:
         conn.execute("BEGIN IMMEDIATE")
         yield conn
         conn.execute("COMMIT")
+        committed = True
     except BaseException:
         try:
             conn.execute("ROLLBACK")
@@ -336,6 +357,7 @@ def tx() -> Iterator[sqlite3.Connection]:
         raise
     finally:
         conn.close()
+        realtime.end(live, committed)
 
 
 @contextmanager

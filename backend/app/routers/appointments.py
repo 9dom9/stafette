@@ -66,8 +66,9 @@ class FeedbackIn(BaseModel):
 
 
 class MessageIn(BaseModel):
-    text: str = Field(min_length=1, max_length=2000)
+    text: str = Field("", max_length=2000)
     needs_reply: bool = False
+    attachment_ids: list[str] = Field(default_factory=list, max_length=3)
 
 
 # ------------------------------------------------------------------- Helfer
@@ -356,7 +357,8 @@ def post_message(appt_id: str, body: MessageIn, ctx: Ctx = Depends(auth)):
     with tx() as c:
         a = _load(c, ctx, appt_id)
         _refuse(c, ctx, a, "message", "Zu diesem Termin sind keine Rückfragen mehr möglich.")
-        messages.post(c, ctx, "appt", appt_id, _other(ctx, a), body.text, body.needs_reply)
+        messages.post(c, ctx, "appt", appt_id, _other(ctx, a), body.text, body.needs_reply, body.attachment_ids)
         _touch(c, appt_id)
-        audit.log(c, ctx, "appt.message", "appt", appt_id, a["number"], orgs=_both(a))
+        audit.log(c, ctx, "appt.message", "appt", appt_id, a["number"] + messages.attachment_note(body.attachment_ids),
+                  orgs=_both(a))
         return _detail(c, ctx, _load(c, ctx, appt_id))

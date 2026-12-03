@@ -1,5 +1,6 @@
 import React from 'react';
 import { api } from '../api.js';
+import { useLive } from '../live.js';
 import { APPT_KIND, fmtClock, fmtDay, fmtNum, fullName } from '../lib.js';
 import { Empty, Link, Loadable, Page, Panel, Reiter, Tag, useLoad, useSession } from '../ui.jsx';
 
@@ -14,6 +15,7 @@ const LEVEL_LABEL = { urgent: 'Eilt', todo: 'Offen', info: 'Hinweis' };
 export default function Dashboard() {
   const session = useSession();
   const state = useLoad(() => api.get('/dashboard'), []);
+  useLive(() => true, () => state.reload(true));
   const type = session.org.type;
 
   return (

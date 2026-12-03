@@ -92,8 +92,9 @@ class ReceiveIn(BaseModel):
 
 class MessageIn(BaseModel):
     to_org: str
-    text: str = Field(min_length=1, max_length=2000)
+    text: str = Field("", max_length=2000)
     needs_reply: bool = False
+    attachment_ids: list[str] = Field(default_factory=list, max_length=3)
 
 
 # ------------------------------------------------------------------- Helfer
@@ -604,7 +605,8 @@ def post_message(rx_id: str, body: MessageIn, ctx: Ctx = Depends(auth)):
             raise HTTPException(409, "Für diese Organisation ist die Einwilligung widerrufen.")
         if body.to_org not in _participants(r):
             raise HTTPException(422, "Diese Organisation ist an dem Vorgang nicht beteiligt.")
-        messages.post(c, ctx, "rx", rx_id, body.to_org, body.text, body.needs_reply)
+        messages.post(c, ctx, "rx", rx_id, body.to_org, body.text, body.needs_reply, body.attachment_ids)
         c.execute("UPDATE rx_requests SET updated_at = ? WHERE id = ?", (now(), rx_id))
-        audit.log(c, ctx, "rx.message", "rx", rx_id, r["number"], orgs=[body.to_org])
+        audit.log(c, ctx, "rx.message", "rx", rx_id, r["number"] + messages.attachment_note(body.attachment_ids),
+                  orgs=[body.to_org])
         return _detail(c, ctx, _load(c, ctx, rx_id))

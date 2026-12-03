@@ -11,6 +11,7 @@ import hashlib
 import json
 from typing import Any, Iterable
 
+from . import realtime
 from .db import many, now
 
 GENESIS = "0" * 64
@@ -26,8 +27,12 @@ def _digest(prev_hash: str, ts: str, org_id: str, user_id: str, actor: str, acti
 
 
 def log(conn, ctx, action: str, entity: str, entity_id: str = "", summary: str = "",
-        orgs: Iterable[str | None] = ()) -> None:
-    """Hängt einen Eintrag an. Muss innerhalb einer ``tx()``-Transaktion laufen."""
+        orgs: Iterable[str | None] = (), notify: bool = True) -> None:
+    """Hängt einen Eintrag an. Muss innerhalb einer ``tx()``-Transaktion laufen.
+
+    Wer den Eintrag sehen darf, bekommt nach dem COMMIT auch einen Live-Hinweis
+    (``notify=False`` für reines Lesen, etwa das Öffnen eines Anhangs).
+    """
     ts = now()
     org_id = ctx.org_id if ctx else ""
     user_id = ctx.user_id if ctx else ""
@@ -44,6 +49,8 @@ def log(conn, ctx, action: str, entity: str, entity_id: str = "", summary: str =
         "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
         (ts, org_id, user_id, actor, action, entity, entity_id, summary, visible_to, prev_hash, digest),
     )
+    if notify and not action.startswith("auth."):
+        realtime.queue(visible, entity, entity_id, ctx.org_type if ctx else "system", user_id)
 
 
 def events_for(conn, entity: str, entity_id: str, org_id: str) -> list[dict[str, Any]]:

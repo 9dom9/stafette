@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
-import { eventLabel, fmtStamp, fmtStampShort, PARTY_SHORT } from '../lib.js';
-import { Button, Icon, Notice, Spinner } from '../ui.jsx';
+import { eventLabel, fmtSize, fmtStamp, fmtStampShort, PARTY_SHORT } from '../lib.js';
+import { Button, Icon, Notice, Spinner, useToast } from '../ui.jsx';
 
 // ---------------------------------------------------------------- Laufweg
 // Stationen eines Vorgangs. Farbe = Partei, Füllung = Stand.
@@ -46,21 +46,85 @@ export function Timeline({ events }) {
 
 // -------------------------------------------------------------- Rückfragen
 
-export function Thread({ messages, recipients, onSend, canSend }) {
+const ACCEPT = '.pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg';
+
+function Attachment({ file }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const open = async () => {
+    setBusy(true);
+    try {
+      await api.download(`/attachments/${file.id}`, file.filename);
+    } catch (error) {
+      toast.err(error.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button type="button" className="attachment" onClick={open} disabled={busy}
+      title="Anhang herunterladen" aria-label={`Anhang ${file.filename} herunterladen`}>
+      <Icon name="file" size={16} />
+      <span className="attachment__name">{file.filename}</span>
+      <span className="attachment__size">{fmtSize(file.size_bytes)}</span>
+    </button>
+  );
+}
+
+export function Thread({ messages, recipients, onSend, canSend, entity, entityId }) {
+  const toast = useToast();
   const [to, setTo] = useState(recipients[0]?.id || '');
   const [text, setText] = useState('');
   const [needsReply, setNeedsReply] = useState(true);
+  const [files, setFiles] = useState([]);
+  const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
+  const picker = useRef(null);
 
   useEffect(() => {
     if (!recipients.find((r) => r.id === to)) setTo(recipients[0]?.id || '');
   }, [recipients, to]);
 
+  const attach = async (event) => {
+    const chosen = Array.from(event.target.files || []);
+    event.target.value = '';
+    setUploading(true);
+    for (const file of chosen) {
+      if (files.length >= 3) {
+        toast.err('Höchstens drei Anhänge pro Nachricht.');
+        break;
+      }
+      const form = new FormData();
+      form.append('entity', entity);
+      form.append('entity_id', entityId);
+      form.append('file', file, file.name);
+      try {
+        const saved = await api.upload('/attachments', form);
+        setFiles((list) => (list.length >= 3 ? list : [...list, saved]));
+      } catch (error) {
+        toast.err(`${file.name}: ${error.message}`);
+      }
+    }
+    setUploading(false);
+  };
+
+  const drop = async (file) => {
+    setFiles((list) => list.filter((f) => f.id !== file.id));
+    try {
+      await api.del(`/attachments/${file.id}`);
+    } catch {
+      /* wird ohnehin nach zwei Stunden aufgeräumt */
+    }
+  };
+
   const send = async () => {
     setBusy(true);
-    const ok = await onSend(to, text.trim(), needsReply);
+    const ok = await onSend(to, text.trim(), needsReply, files.map((f) => f.id));
     setBusy(false);
-    if (ok) setText('');
+    if (ok) {
+      setText('');
+      setFiles([]);
+    }
   };
 
   return (
@@ -73,7 +137,10 @@ export function Thread({ messages, recipients, onSend, canSend }) {
             <span>{m.from_org_name} an {m.to_org_name}</span>
             <time>{fmtStamp(m.created_at)}</time>
           </header>
-          <p>{m.text}</p>
+          {m.text ? <p>{m.text}</p> : null}
+          {m.attachments?.length ? (
+            <div className="attachments">{m.attachments.map((f) => <Attachment key={f.id} file={f} />)}</div>
+          ) : null}
           {m.needs_reply ? (
             <footer>{m.resolved_at ? 'Beantwortet' : m.open_for_me ? 'Wartet auf unsere Antwort' : 'Wartet auf Antwort'}</footer>
           ) : null}
@@ -93,13 +160,31 @@ export function Thread({ messages, recipients, onSend, canSend }) {
           )}
           <textarea className="textarea" rows={3} value={text} onChange={(e) => setText(e.target.value)}
             placeholder="Rückfrage oder Antwort schreiben" aria-label="Nachricht" />
+          {files.length ? (
+            <ul className="pending-files" aria-label="Anhänge für diese Nachricht">
+              {files.map((f) => (
+                <li key={f.id}>
+                  <Icon name="file" size={16} />
+                  <span className="attachment__name">{f.filename}</span>
+                  <span className="attachment__size">{fmtSize(f.size_bytes)}</span>
+                  <button type="button" onClick={() => drop(f)} aria-label={`${f.filename} wieder entfernen`}><Icon name="x" size={15} /></button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           <div className="thread__actions">
             <label className="check">
               <input type="checkbox" checked={needsReply} onChange={(e) => setNeedsReply(e.target.checked)} />
               <span>Antwort erforderlich</span>
             </label>
-            <Button variant="primary" icon="send" busy={busy} disabled={!text.trim()} onClick={send}>Senden</Button>
+            <span className="thread__buttons">
+              <input ref={picker} type="file" accept={ACCEPT} multiple hidden onChange={attach} />
+              <Button icon="clip" busy={uploading} disabled={files.length >= 3} onClick={() => picker.current?.click()}
+                title="PDF, PNG oder JPG, bis 10 MB">Datei anhängen</Button>
+              <Button variant="primary" icon="send" busy={busy} disabled={(!text.trim() && !files.length) || uploading} onClick={send}>Senden</Button>
+            </span>
           </div>
+          <p className="field__hint">PDF, PNG oder JPG, höchstens drei pro Nachricht. Nur der Empfänger sieht die Datei.</p>
         </div>
       ) : null}
     </div>

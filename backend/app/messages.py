@@ -1,7 +1,7 @@
 """Rückfragen zu einem Vorgang (Rezeptanforderung oder Termin).
 
 Eine Nachricht geht immer von einer Organisation an genau eine andere.
-Die dritte Partei eines Vorgangs sieht sie nicht.
+Die dritte Partei eines Vorgangs sieht sie nicht – auch nicht ihre Anhänge.
 """
 from __future__ import annotations
 
@@ -13,10 +13,17 @@ from .db import many, new_id, now
 from .security import Ctx
 
 
-def post(conn, ctx: Ctx, entity: str, entity_id: str, to_org: str, text: str, needs_reply: bool) -> str:
+MAX_ATTACHMENTS = 3
+
+
+def post(conn, ctx: Ctx, entity: str, entity_id: str, to_org: str, text: str, needs_reply: bool,
+         attachment_ids: list[str] | None = None) -> str:
     text = text.strip()
-    if not text:
+    att_ids = list(dict.fromkeys(attachment_ids or []))
+    if not text and not att_ids:
         raise HTTPException(422, "Die Nachricht ist leer.")
+    if len(att_ids) > MAX_ATTACHMENTS:
+        raise HTTPException(422, f"Höchstens {MAX_ATTACHMENTS} Anhänge pro Nachricht.")
     if to_org == ctx.org_id:
         raise HTTPException(422, "Empfänger ist die eigene Organisation.")
     ts = now()
@@ -32,7 +39,22 @@ def post(conn, ctx: Ctx, entity: str, entity_id: str, to_org: str, text: str, ne
         "VALUES (?,?,?,?,?,?,?,?,?)",
         (mid, entity, entity_id, ctx.org_id, ctx.user_id, to_org, text, 1 if needs_reply else 0, ts),
     )
+    for aid in att_ids:
+        # Nur eigene, noch nicht verschickte Anhänge, hochgeladen genau für diesen Vorgang.
+        bound = conn.execute(
+            "UPDATE attachments SET message_id = ? WHERE id = ? AND uploaded_by = ? AND org_id = ? "
+            "AND entity = ? AND entity_id = ? AND message_id IS NULL",
+            (mid, aid, ctx.user_id, ctx.org_id, entity, entity_id),
+        ).rowcount
+        if not bound:
+            raise HTTPException(422, "Ein Anhang ist ungültig oder schon verschickt. Bitte neu auswählen.")
     return mid
+
+
+def attachment_note(attachment_ids: list[str] | None) -> str:
+    """Für den Protokolltext: wie viele Anhänge, ohne Dateinamen (die können Gesundheitsangaben enthalten)."""
+    n = len(set(attachment_ids or []))
+    return "" if not n else (", mit Anhang" if n == 1 else f", mit {n} Anhängen")
 
 
 def list_for(conn, ctx: Ctx, entity: str, entity_id: str) -> list[dict[str, Any]]:
@@ -45,7 +67,17 @@ def list_for(conn, ctx: Ctx, entity: str, entity_id: str) -> list[dict[str, Any]
         "ORDER BY m.created_at, m.rowid",
         (entity, entity_id, ctx.org_id, ctx.org_id),
     ))
+    files: dict[str, list[dict[str, Any]]] = {}
+    if rows:
+        marks = ",".join("?" * len(rows))
+        for att in many(conn.execute(
+            f"SELECT id, message_id, filename, mime_type, size_bytes FROM attachments "
+            f"WHERE message_id IN ({marks}) ORDER BY created_at, rowid",
+            [r["id"] for r in rows],
+        )):
+            files.setdefault(att.pop("message_id"), []).append(att)
     for row in rows:
+        row["attachments"] = files.get(row["id"], [])
         row["mine"] = row["from_org"] == ctx.org_id
         row["open_for_me"] = bool(row["needs_reply"]) and row["resolved_at"] is None and row["to_org"] == ctx.org_id
     return rows

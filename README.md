@@ -73,7 +73,8 @@ Auf der Anmeldeseite reicht ein Klick auf den Namen. Das Kennwort zum Eintippen 
 6. **Als Dr. Jonas Brandt anmelden.** Unter „Rezeptanforderungen“ die wartende Anforderung entscheiden. Weil Heimversorgungsvertrag, Absprache und Einwilligung vorliegen, geht sie direkt an die Apotheke.
 7. **Als Katrin Maurer (Apotheke) anmelden.** Bestellung annehmen, Verfügbarkeit eintragen, bereit melden, als geliefert melden. Dann wieder als Anna Keller den Eingang bestätigen.
 8. **Termine.** Einen Vorschlag bestätigen, einen neuen anfragen – jede Seite sieht, wer am Zug ist.
-9. **Protokoll und System.** Jede Aktion ist protokolliert; die Hash-Kette zeigt, wenn nachträglich etwas verändert wurde.
+9. **Live und Anhänge.** Zwei Fenster nebeneinander öffnen, ein normales und ein privates: links Anna Keller, rechts Dr. Jonas Brandt. Beide öffnen dieselbe Rezeptanforderung. Wer eine Rückfrage mit PDF schickt, sieht sie drüben sofort auftauchen, ohne neu zu laden.
+10. **Protokoll und System.** Jede Aktion ist protokolliert; die Hash-Kette zeigt, wenn nachträglich etwas verändert wurde.
 
 ## Sprache und Sprachmodell – alles lokal
 
@@ -101,7 +102,9 @@ Auf der Anmeldeseite reicht ein Klick auf den Namen. Das Kennwort zum Eintippen 
 - **SIS:** Feld B, die sechs Themenfelder der stationären Fassung (Themenfeld 6: Wohnen/Häuslichkeit), Risikomatrix, Fassungen, Druckansicht, Kopieren Feld für Feld zum Einfügen ins Dokumentationssystem.
 - **Rezepte:** Medikationsplan mit Vorrat und berechneter Reichweite, Anforderung mit Vollständigkeitsprüfung, Freigabe durch die Pflegefachkraft, ärztliche Entscheidung je Position, Direktweg oder Weg über die Einrichtung, Bearbeitung in der Apotheke, Wareneingang mit Bestandsbuchung. Papierrezepte (BtM, Muster 16) gehen nie den Direktweg.
 - **Termine:** Anfrage, Vorschlag, Gegenvorschlag, Bestätigung, Verschieben, Absage mit Grund, „hat stattgefunden“, Rückmeldung der Praxis mit Quittierung durch die Pflegefachkraft.
-- **Rückfragen** hängen am Vorgang und gehen an genau eine Seite; die dritte sieht sie nicht.
+- **Rückfragen** hängen am Vorgang und gehen an genau eine Seite; die dritte sieht sie nicht. Anhängen kann man PDF, PNG oder JPG, etwa den Medikationsplan oder ein Foto vom Arztbrief. Öffnen darf die Datei nur, wer die Rückfrage geschickt oder bekommen hat – Praxis und Apotheke nur, solange die Einwilligung gilt. Jedes Öffnen steht im Protokoll, der Dateiname nicht.
+- **Live:** Entscheidet die Praxis oder antwortet die Apotheke, sieht die Einrichtung das sofort. Der Server meldet dabei nur „Vorgang X hat sich geändert“, ohne Namen oder Text; den Rest holt der Browser selbst, mit derselben Prüfung wie sonst. Beim Abmelden ist die Verbindung sofort zu.
+- **Auf Handy oder Tablet:** Über „Zum Startbildschirm hinzufügen“ im Browser liegt Stafette wie eine App auf dem Gerät. Das klappt nur über HTTPS oder auf demselben Rechner.
 - **Einwilligungen:** Praxis und Apotheke sehen nur Name, Geburtsdatum, Wohnbereich, Zimmer und Versichertendaten – und nur mit dokumentierter Einwilligung. Nach einem Widerruf können sie nichts mehr bearbeiten und sehen nur noch Name und Geburtsdatum. Die SIS verlässt die Einrichtung nie.
 - **Partner:** Verknüpfung über Einladungscode, Heimversorgungsvertrag, Absprache zur Direktübermittlung zwischen Praxis und Apotheke.
 - **Sicherheit:** Protokoll mit Hash-Kette, Rollen, Sitzungen per HttpOnly-Cookie (SameSite=Strict, in der Datenbank nur als Hash), CSRF-Schutz, Kennwörter mit scrypt, Sperre nach Fehlversuchen je Gerät und Konto.
@@ -116,6 +119,7 @@ Ganz offen: Dieser Prototyp zeigt, **wie** die Arbeit laufen könnte. Mit echten
 4. **Anbindung an Dokumentationssysteme** wie MEDIFOX DAN gibt es nicht. Die freigegebene SIS wird von Hand übernommen.
 5. **Die Qualität der KI ist noch nicht gemessen.** Spracherkennung und Zuordnung mit echten Modellen stehen noch aus. Dafür gibt es zehn erfundene Diktate und zwei Messwerkzeuge (`tools/eval_audio.py`, `tools/eval_sis.py`, Testplan in [docs/it/PROVA.md](docs/it/PROVA.md), italienisch). Zum Vergleich: Die Stichwortregeln ohne KI ordnen 85 % der 97 Testsätze richtig zu.
 6. **Maßnahmenplan, Berichteblatt, Evaluation** fehlen mit Absicht: Pflegemaßnahmen vorzuschlagen führt in Richtung Medizinprodukt (MDR, Regel 11).
+7. **Anhänge** bleiben liegen, bis jemand die Datenbank löscht. Löschfristen, Virenprüfung und verschlüsselte Ablage fehlen. Eine freie Chat-Funktion gibt es bewusst nicht: Jede Nachricht gehört zu einem Vorgang, damit die Einrichtung nicht übergangen wird.
 
 ## Rechtliche Grundlagen, geprüft im November 2026
 
@@ -137,10 +141,11 @@ backend/app/
   security.py          Kennwörter (scrypt), Sitzungen, Rollen, Sperre nach Fehlversuchen
   audit.py             Protokoll mit Hash-Kette
   access.py            wer was sehen darf
-  routers/             core · residents · sis · rx · appointments · dashboard
+  realtime.py          Live-Hinweise (Server-Sent Events), nur Art und ID eines Vorgangs
+  routers/             core · residents · sis · rx · appointments · dashboard · files (Anhänge, Live-Strom)
   services/            sis_logic (Sätze, Regeln, Quellenprüfung) · llm (Ollama) · stt (Whisper) · meds (Vorrat)
   seed.py              Demo-Daten
-backend/tests/         71 automatische Tests
+backend/tests/         79 automatische Tests
 frontend/src/          Oberfläche in React (Vite); dist/ ist die gebaute Fassung
 tools/eval_sis.py      misst die Zuordnung zur SIS an einem Testkorpus
 tools/eval_audio.py    misst die Spracherkennung an aufgenommenen Testdiktaten
@@ -166,7 +171,7 @@ npm run build                                  baut frontend/dist neu
 | `STAFETTE_PORT`, `STAFETTE_HOST` | `8000`, `127.0.0.1` | Port und Adresse; `127.0.0.1` = nur von diesem Rechner erreichbar |
 | `STAFETTE_DEMO` | `1` | legt Demo-Daten an und zeigt die Zugänge auf der Anmeldeseite |
 | `STAFETTE_ALLOW_REGISTRATION` | `1` | neue Organisationen dürfen sich registrieren |
-| `STAFETTE_DATA_DIR` | `data` | Ort der Datenbank |
+| `STAFETTE_DATA_DIR` | `data` | Ort der Datenbank und der Anhänge |
 | `STAFETTE_OLLAMA_URL`, `STAFETTE_LLM_MODEL` | `http://localhost:11434`, `qwen2.5:7b` | lokales Sprachmodell |
 | `STAFETTE_WHISPER_MODEL`, `STAFETTE_WHISPER_DEVICE` | `small`, `cpu` | Spracherkennung (`medium` genauer und langsamer; `cuda` mit Grafikkarte) |
 | `STAFETTE_ALLOW_BROWSER_STT` | `0` | Browser-Diktat schickt Audio an den Browser-Hersteller – nur für Testdaten |
@@ -174,6 +179,7 @@ npm run build                                  baut frontend/dist neu
 | `STAFETTE_PROXY_HOSTS` | `127.0.0.1,::1` | von welchen Adressen der Proxy kommt |
 | `STAFETTE_LOW_STOCK_DAYS` | `7` | ab wie vielen Tagen Reichweite ein Vorrat als knapp gilt |
 | `STAFETTE_SESSION_HOURS` | `10` | Dauer einer Sitzung |
+| `STAFETTE_MAX_ATTACHMENT_MB` | `10` | größte erlaubte Datei bei Anhängen |
 
 ## Wer dahinter steckt
 
